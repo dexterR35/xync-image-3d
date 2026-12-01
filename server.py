@@ -19,6 +19,7 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from workflow import DENSITIES, TEMPLATE, make_workflow
+from modelhub import ModelHub
 
 PORT = 8013
 ENGINE_PORT = 8192
@@ -409,6 +410,24 @@ async def shutdown(request):
     return web.json_response({"stopping": True})
 
 
+# "Download models": into the shared ComfyUI models folder, same check as the engine (file present).
+MODEL_HUB = ModelHub(
+    PORTABLE / "ComfyUI" / "models",
+    [{**asset, "url": f"https://huggingface.co/{asset['repo']}/resolve/main/{asset['path']}"} for asset in MODELS],
+    present=lambda asset: (PORTABLE / "ComfyUI" / "models" / asset["path"]).is_file())
+
+
+async def models_status(request):
+    return web.json_response(MODEL_HUB.status())
+
+
+async def models_download(request):
+    if request.remote not in ("127.0.0.1", "::1"):
+        raise web.HTTPForbidden(text="Only the server PC can download models.")
+    MODEL_HUB.start()
+    return web.json_response(MODEL_HUB.status())
+
+
 async def run():
     for directory in (INPUT, OUTPUT, RUNTIME / "temp", RUNTIME / "user"):
         directory.mkdir(parents=True, exist_ok=True)
@@ -427,6 +446,7 @@ async def run():
         app.on_response_prepare.append(headers)
         app.add_routes([
             web.get("/", index), web.get("/status", status), web.post("/shutdown", shutdown),
+            web.get("/models", models_status), web.post("/models/download", models_download),
             web.post("/sources", upload), web.get("/sources/{source}", source), web.get("/sources/{source}/thumb", source),
             web.get("/jobs", list_jobs), web.post("/jobs", create_batch),
             web.post("/jobs/{job}/cancel", cancel), web.post("/jobs/{job}/retry", retry),

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/image-3d.css">
   <script defer src="/assets/components.js"></script>
+  <script defer src="/assets/models-button.js"></script>
   <script type="module" src="/assets/studio.js"></script>
 </head>
 <body>
@@ -19,6 +20,7 @@
     <div class="top-actions">
       <div class="engine" role="status"><span id="engine-light"></span><span id="engine">Starting engine…</span></div>
       <button type="button" id="analytics-open" class="btn btn--ghost"><i data-icon="chart"></i>Analytics</button>
+      <span data-xync-models></span>
       <span class="server-control"><button type="button" id="server-stop" class="btn btn--ghost btn--icon" title="Stop server" aria-label="Stop server"><i data-icon="power"></i></button></span>
       <button type="button" id="history-toggle" class="btn btn--ghost" aria-pressed="true" aria-controls="history"><i data-icon="grid"></i>History</button>
     </div>
