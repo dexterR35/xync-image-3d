@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xync-image-3d</title>
+  <link rel="icon" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/image-3d.css">
+  <script defer src="/assets/components.js"></script>
+  <script type="module" src="/assets/studio.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><i data-icon="x"></i></span>
+      <h1>Xync<em>-image-3d</em></h1>
+    </div>
+    <div class="top-actions">
+      <div class="engine" role="status"><span id="engine-light"></span><span id="engine">Starting engine…</span></div>
+      <button type="button" id="analytics-open" class="btn btn--ghost"><i data-icon="chart"></i>Analytics</button>
+      <span class="server-control"><button type="button" id="server-stop" class="btn btn--ghost btn--icon" title="Stop server" aria-label="Stop server"><i data-icon="power"></i></button></span>
+      <button type="button" id="history-toggle" class="btn btn--ghost" aria-pressed="true" aria-controls="history"><i data-icon="grid"></i>History</button>
+    </div>
+  </header>
+  <main class="workbench">
+    <form class="settings" id="settings" aria-label="Generation settings">
+      <div class="fields">
+        <section class="card">
+          <div class="card-title">Source</div>
+          <input class="visually-hidden" type="file" id="image-file" accept="image/png,image/jpeg,image/webp,.png,.jpeg,.jpg,.webp" multiple>
+          <label class="source-button" for="image-file">
+            <span class="source-thumb" id="source-thumb" aria-hidden="true"><i data-icon="plus"></i></span>
+            <span><strong id="file-name">Choose images</strong><small id="source-detail">PNG, JPEG or WebP</small></span>
+          </label>
+          <ul id="batch-files" class="batch-files" aria-label="Images in this batch" hidden></ul>
+        </section>
+
+        <fieldset class="card">
+          <legend class="card-title">Input type</legend>
+          <div class="segments input-mode">
+            <label><input type="radio" name="mode" value="synthetic" checked><span><b>Synthetic</b><small>Render or artwork</small></span></label>
+            <label><input type="radio" name="mode" value="real"><span><b>Real photo</b><small>Camera image</small></span></label>
+          </div>
+          <p class="hint">BiRefNet removes backgrounds. Images with transparency use their own alpha.</p>
+        </fieldset>
+
+        <section class="card">
+          <div class="preset-header">
+            <h2 class="card-title">Quality presets</h2>
+            <button type="button" class="btn btn--ghost" id="settings-reset">Reset to Default</button>
+          </div>
+          <div class="sampling-presets" role="group" aria-label="Quality presets">
+            <button type="button" class="btn" data-sampling-preset="quality" aria-pressed="false">
+              <strong>Best Quality</strong><small>IDOL reference</small>
+            </button>
+            <button type="button" class="btn" data-sampling-preset="dense" aria-pressed="false">
+              <strong>Best 3D</strong><small>Maximum density</small>
+            </button>
+          </div>
+          <label for="density" class="row-label">Gaussians</label>
+          <select id="density" name="density" aria-describedby="density-help">
+            <option value="65536">65,536 · Draft</option><option value="131072">131,072</option>
+            <option value="262144" selected>262,144 · Standard</option><option value="524288">524,288</option>
+            <option value="1048576">1,048,576 · Dense</option>
+          </select>
+          <p id="density-help" class="hint">The 3D model is made of soft, colored points. Higher counts can look smoother and use more memory.</p>
+          <details class="advanced">
+            <summary>Sampling settings</summary>
+            <div class="slider-row">
+              <label for="steps">Steps <output for="steps">50</output></label>
+              <input type="range" id="steps" name="steps" min="10" max="100" step="1" value="50" aria-describedby="steps-help">
+              <p id="steps-help" class="control-hint">How many refinement passes IDOL makes. The reference setting is 50.</p>
+              <label for="guidance">ComfyUI CFG <output for="guidance">4</output></label>
+              <input type="range" id="guidance" name="guidance" min="0" max="10" step=".1" value="4" aria-describedby="guidance-help">
+              <p id="guidance-help" class="control-hint">How strongly IDOL follows the input image. The reference setting in ComfyUI is 4.</p>
+              <label for="shift">Time shift <output for="shift">3</output></label>
+              <input type="range" id="shift" name="shift" min="1" max="6" step=".1" value="3" aria-describedby="shift-help">
+              <p id="shift-help" class="control-hint">Higher values spend more of the sampling process at high noise. The reference setting is 3.</p>
+              <label for="opacity">Minimum opacity <output for="opacity">0.05</output></label>
+              <input type="range" id="opacity" name="opacity" min="0" max=".3" step=".01" value=".05" aria-describedby="opacity-help">
+              <p id="opacity-help" class="control-hint">Removes faint splats that can look like haze. Higher values can also erase fine edges.</p>
+            </div>
+            <label for="seed" class="row-label">Seed <span>Blank for random</span></label>
+            <input id="seed" name="seed" type="number" min="0" max="4294967295" step="1" placeholder="Random" aria-describedby="seed-help">
+            <p id="seed-help" class="hint">Use the same seed and settings to reproduce a result.</p>
+          </details>
+        </section>
+
+        <section class="card">
+          <label class="switch"><input type="checkbox" id="turntable" name="turntable"><span class="track" aria-hidden="true"></span><span>Render turntable MP4</span></label>
+          <div class="animation-options" id="animation-options" hidden>
+            <label for="resolution" class="row-label">Resolution <span>Square · 24 fps</span></label>
+            <select id="resolution" name="resolution"><option value="384">384 × 384</option><option value="512" selected>512 × 512</option><option value="768">768 × 768</option></select>
+            <label for="seconds" class="row-label">Duration</label>
+            <select id="seconds" name="seconds"><option value="2">2 seconds</option><option value="3" selected>3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option><option value="6">6 seconds</option></select>
+            <label class="switch"><input type="checkbox" name="clockwise"><span class="track" aria-hidden="true"></span><span>Reverse orbit</span></label>
+          </div>
+        </section>
+      </div>
+      <div class="submit">
+        <div class="submit-meta"><span id="target-size">No images selected</span><span id="run-estimate">IDOL · PLY</span></div>
+        <button class="primary" type="submit" id="run" disabled>Generate 3D</button>
+      </div>
+    </form>
+
+    <section class="preview" aria-label="3D preview">
+      <div id="dropzone">
+        <label id="placeholder" for="image-file">
+          <span class="drop-icon" aria-hidden="true"><i data-icon="upload"></i></span>
+          <strong>Drop images to begin</strong><small>or click to browse · PNG, JPEG, WebP</small>
+        </label>
+        <div id="stage" hidden><img id="original" alt="Source image" draggable="false"></div>
+        <div id="splat-view" hidden aria-label="Interactive Gaussian splat"></div>
+        <video id="orbit-video" controls loop playsinline hidden aria-label="Turntable animation"></video>
+        <div class="hud hud-top">
+          <div class="chips">
+            <span class="chip" id="dimensions" hidden></span>
+            <p id="status" class="chip status" role="status"></p>
+          </div>
+          <div id="downloads" class="download-tools" hidden>
+            <a id="download" class="btn btn--outline"><i data-icon="download"></i>PLY</a>
+            <a id="download-video" class="btn btn--outline" hidden><i data-icon="download"></i>MP4</a>
+          </div>
+        </div>
+
+        <div id="canvas-progress" class="canvas-progress" hidden>
+          <div class="render-card">
+            <div class="ring" aria-hidden="true">
+              <svg viewBox="0 0 100 100"><defs><linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c4dff"/><stop offset="1" stop-color="#b79bff"/></linearGradient></defs>
+                <circle cx="50" cy="50" r="44" class="ring-bg"/><circle cx="50" cy="50" r="44" class="ring-fg" id="ring-fg"/></svg>
+              <strong id="render-percent">0%</strong>
+            </div>
+            <span id="render-stage"></span><span id="render-time" class="render-time">0:00</span>
+            <ol class="render-steps" aria-hidden="true"><li>Upload</li><li>Queue</li><li>Generate</li><li>Export</li></ol>
+            <div class="render-progress-bar" role="progressbar" aria-label="3D generation" aria-valuemin="0" aria-valuemax="100"></div>
+            <button type="button" id="cancel-run" class="btn cancel-run"><i data-icon="x"></i>Cancel</button>
+          </div>
+        </div>
+
+        <div class="hud hud-bottom" id="view-tools" hidden>
+          <div class="pill" id="view-modes" role="group" aria-label="Canvas view" hidden>
+            <button type="button" data-view="source">Source</button>
+            <button type="button" data-view="prepared">Model input</button>
+            <button type="button" data-view="poster">Render</button>
+            <button type="button" data-view="model">3D</button>
+            <button type="button" data-view="video" hidden>Turntable</button>
+          </div>
+          <div class="pill" id="zoom-tools">
+            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <output id="zoom-level" aria-label="Magnification">Fit</output>
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <span class="sep" aria-hidden="true"></span>
+            <button type="button" id="zoom-fit">Fit</button>
+            <button type="button" id="input-camera" hidden>Input view</button>
+            <button type="button" id="spin" aria-pressed="false" hidden>Auto orbit</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside id="history" class="history" aria-label="Queue and history">
+      <div class="history-head">
+        <div class="panel-tabs" role="group" aria-label="Job lists">
+          <button type="button" id="queue-tab" class="btn btn--ghost" aria-pressed="false">Queue <span id="queue-count">0</span></button>
+          <button type="button" id="history-tab" class="btn btn--ghost" aria-pressed="true">History</button>
+        </div>
+        <button type="button" id="history-refresh" class="btn btn--ghost btn--icon" aria-label="Refresh jobs" title="Refresh"><i data-icon="refresh"></i></button>
+      </div>
+      <div class="history-scroll" id="queue-panel" hidden><div id="queue-list"></div></div>
+      <div id="history-scroll" class="history-scroll">
+        <ul id="history-list"></ul>
+        <p id="history-status" class="history-status" role="status"></p>
+        <button type="button" class="btn btn--ghost" id="load-more" hidden>Load more</button>
+      </div>
+    </aside>
+  </main>
+  <div id="server-stopped" class="server-stopped" role="alert" hidden>
+    <div class="card"><h2>Server stopped</h2><p>Open <b>Start Server.bat</b> to start Xync-image-3d again.</p>
+      <button type="button" class="btn btn--accent" id="server-reload">Reload</button></div>
+  </div>
+</body>
+</html>

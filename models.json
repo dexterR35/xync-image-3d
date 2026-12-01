@@ -1,0 +1,7 @@
+[
+  {"repo":"nynxz/Idol","path":"diffusion_models/idol_fp16.safetensors","sha256":"cf452146f78e23a0d34be8f9f79bcde642b9a40ef493046c8e9d5f79096f6dd0"},
+  {"repo":"nynxz/Idol","path":"vae/idol_decoder_fp16.safetensors","sha256":"c511d99eb668ec4b06d883cb6e43770bc35e3864e16e7058e8d6211ba5c509aa"},
+  {"repo":"VAST-AI/TripoSplat","path":"clip_vision/dino_v3_vit_h.safetensors","sha256":"a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53"},
+  {"repo":"VAST-AI/TripoSplat","path":"vae/flux2-vae.safetensors","sha256":"d64f3a68e1cc4f9f4e29b6e0da38a0204fe9c4b5","acceptExisting":true},
+  {"repo":"Comfy-Org/BiRefNet","path":"background_removal/birefnet.safetensors","sha256":"9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154"}
+]

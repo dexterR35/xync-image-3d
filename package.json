@@ -1,0 +1,16 @@
+{
+  "name": "xync-image-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild web/viewer.js --bundle --platform=browser --target=chrome120 --format=esm --minify --outfile=web/viewer.bundle.js"
+  },
+  "dependencies": {
+    "@sparkjsdev/spark": "2.4.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

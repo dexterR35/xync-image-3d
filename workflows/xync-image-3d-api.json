@@ -1,0 +1,244 @@
+{
+  "source": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "input.png"
+    }
+  },
+  "background": {
+    "class_type": "LoadBackgroundRemovalModel",
+    "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+    }
+  },
+  "preprocess": {
+    "class_type": "IdolPreprocessImage",
+    "inputs": {
+      "image": [
+        "source",
+        0
+      ],
+      "mode": "synthetic",
+      "erode_radius": 1,
+      "size": 1024,
+      "bg_removal_model": [
+        "background",
+        0
+      ]
+    }
+  },
+  "save_input": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "preprocess",
+        0
+      ],
+      "filename_prefix": "idol/prepared"
+    }
+  },
+  "dino": {
+    "class_type": "CLIPVisionLoader",
+    "inputs": {
+      "clip_name": "dino_v3_vit_h.safetensors"
+    }
+  },
+  "flux": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "condition": {
+    "class_type": "TripoSplatConditioning",
+    "inputs": {
+      "clip_vision": [
+        "dino",
+        0
+      ],
+      "vae": [
+        "flux",
+        0
+      ],
+      "image": [
+        "preprocess",
+        0
+      ]
+    }
+  },
+  "idol": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "idol_fp16.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "sample": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "idol",
+        0
+      ],
+      "seed": 42,
+      "steps": 50,
+      "cfg": 4,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "positive": [
+        "condition",
+        0
+      ],
+      "negative": [
+        "condition",
+        1
+      ],
+      "latent_image": [
+        "condition",
+        2
+      ],
+      "denoise": 1
+    }
+  },
+  "decoder": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "idol_decoder_fp16.safetensors"
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecodeTripoSplat",
+    "inputs": {
+      "samples": [
+        "sample",
+        0
+      ],
+      "vae": [
+        "decoder",
+        0
+      ],
+      "num_gaussians": 262144,
+      "seed": 42
+    }
+  },
+  "prune": {
+    "class_type": "IdolPruneSplat",
+    "inputs": {
+      "splat": [
+        "decode",
+        0
+      ],
+      "min_opacity": 0.05,
+      "max_scale": 0
+    }
+  },
+  "camera": {
+    "class_type": "IdolCamera",
+    "inputs": {
+      "samples": [
+        "sample",
+        0
+      ]
+    }
+  },
+  "poster": {
+    "class_type": "RenderSplat",
+    "inputs": {
+      "splat": [
+        "prune",
+        0
+      ],
+      "splat_scale": 1,
+      "sharpen": 2,
+      "headlight_shading": 0,
+      "opacity_threshold": 0,
+      "render_style": "color",
+      "background": "#111019",
+      "camera_info": [
+        "camera",
+        0
+      ],
+      "width": 640,
+      "height": 640,
+      "frames": 1
+    }
+  },
+  "save_poster": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "poster",
+        0
+      ],
+      "filename_prefix": "idol/preview"
+    }
+  },
+  "ply": {
+    "class_type": "SplatToFile3D",
+    "inputs": {
+      "splat": [
+        "prune",
+        0
+      ],
+      "format": "ply"
+    }
+  },
+  "save_splat": {
+    "class_type": "SaveGaussianSplat",
+    "inputs": {
+      "model_3d": [
+        "ply",
+        0
+      ],
+      "viewport_state": "",
+      "width": 640,
+      "height": 640,
+      "filename_prefix": "idol/model",
+      "camera_info": [
+        "camera",
+        0
+      ]
+    }
+  },
+  "orbit": {
+    "class_type": "RenderSplat",
+    "inputs": {
+      "splat": [
+        "prune",
+        0
+      ],
+      "splat_scale": 1,
+      "sharpen": 2,
+      "headlight_shading": 0,
+      "opacity_threshold": 0,
+      "render_style": "color",
+      "background": "#111019",
+      "width": 512,
+      "height": 512,
+      "frames": 72
+    }
+  },
+  "video": {
+    "class_type": "CreateVideo",
+    "inputs": {
+      "images": [
+        "orbit",
+        0
+      ],
+      "fps": 24
+    }
+  },
+  "save_video": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": [
+        "video",
+        0
+      ],
+      "format": "mp4",
+      "filename_prefix": "idol/turntable",
+      "format.codec": "h264",
+      "format.codec.encoding": "auto"
+    }
+  }
+}
